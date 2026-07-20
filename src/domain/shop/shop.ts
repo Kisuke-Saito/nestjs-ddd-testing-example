@@ -7,11 +7,6 @@ interface CreateShopInput {
   tel: string;
 }
 
-/**
- * 店舗集約。生成時に最低限の不変条件（名前・電話番号の形式）を検証する。
- * 「input内 / 既存との電話番号重複」はエンティティ単体では判断できないため、
- * ドメインサービス validateShopTels 側で扱う。
- */
 export class Shop {
   private constructor(
     readonly id: string,
@@ -32,7 +27,6 @@ export class Shop {
     return new Shop(idGen.generate(), name, input.tel, false, clock.now());
   }
 
-  /** DB からの復元用（バリデーションを通さず値をそのまま組み立てる）。 */
   static reconstruct(props: {
     id: string;
     name: string;

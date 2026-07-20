@@ -7,19 +7,19 @@ NestJS + DDD（クリーンアーキテクチャ）で、**レイヤー別にテ
 
 | レイヤー | 対象 | テスト方針 | ファイル |
 | --- | --- | --- | --- |
-| ドメイン（値オブジェクト） | `Quantity` | 境界値を単体で厚く（`it.each`） | `src/domain/order/quantity.spec.ts` |
-| ドメイン（集約） | `Order` | ID・時刻を Fixed で注入して決定的に | `src/domain/order/order.spec.ts` |
-| ドメイン（ドメインサービス） | `validateShopTels` | 重複チェックの4パターン | `src/domain/shop/shop-tel-validator.spec.ts` |
-| ユースケース | `RegisterShopUseCase` | リポジトリをモックして分岐を検証 | `src/usecase/register-shop.usecase.spec.ts` |
-| インフラ（リポジトリ） | `PrismaShopRepository` | Testcontainers で実 DB の制約を検証 | `src/infra/shop.repository.int-spec.ts` |
-| プレゼンテーション | `UsersController` | 型変換・ルーティング順を結合寄りで確認（supertest） | `src/presentation/users.controller.spec.ts` |
+| ドメイン（値オブジェクト） | `Quantity` | 境界値を単体で厚く（`it.each`） | `test/domain/order/quantity.spec.ts` |
+| ドメイン（集約） | `Order` | ID・時刻を Fixed で注入して決定的に | `test/domain/order/order.spec.ts` |
+| ドメイン（ドメインサービス） | `validateShopTels` | 重複チェックの4パターン | `test/domain/shop/shop-tel-validator.spec.ts` |
+| アプリケーション | `RegisterShopUseCase` | リポジトリをモックして分岐を検証 | `test/application/register-shop.usecase.spec.ts` |
+| インフラ（リポジトリ） | `PrismaShopRepository` | Testcontainers で実 DB の制約を検証 | `test/infra/shop.repository.int-spec.ts` |
+| プレゼンテーション | `UsersController` | 型変換・ルーティング順を結合寄りで確認（supertest） | `test/presentation/users.controller.spec.ts` |
 
 ※ フロントのテストと E2E は対象外。
 
 ## ポイント
 
 - **変動する値（ID・時刻）は DI する**：`IDGenerator` / `Clock` をインターフェースにし、テストでは `FixedIdGenerator` / `FixedClock` を渡すことで、生成結果を完全に決定的にできる。
-- **リポジトリはインターフェース経由**：ユースケースは `ShopRepository`（ポート）にだけ依存。単体テストは `jest.fn()` のモック、統合テストは Prisma 実装。
+- **リポジトリはインターフェース経由**：アプリケーション層は `ShopRepository`（ポート）にだけ依存。ポートはドメイン層（`src/domain/shop/shop-repository.ts`）に置く。単体テストは `jest.fn()` のモック、統合テストは Prisma 実装。
 - **DB の制約は実 DB で確かめる**：「アクティブな店舗の間だけ電話番号を一意にする」は Prisma スキーマだけでは表現できないため、部分ユニークインデックスを raw SQL で張り、Testcontainers で検証する。
 
 ## 構成
@@ -30,9 +30,15 @@ src/
 │  ├─ shared/                   # IDGenerator / Clock（Fixed実装つき）
 │  ├─ order/                    # Quantity（値オブジェクト）, Order（集約）
 │  └─ shop/                     # Shop, ShopRepository(port), shop-tel-validator
-├─ usecase/                     # RegisterShopUseCase（リポジトリはインターフェース経由）
+├─ application/                 # RegisterShopUseCase（リポジトリはインターフェース経由）
 ├─ infra/                       # PrismaService, PrismaShopRepository
 └─ presentation/                # UsersController（ルーティング確認用）
+
+test/                           # テストは src と同じ構成でここに集約
+├─ domain/
+├─ application/
+├─ infra/
+└─ presentation/
 ```
 
 ## 実行

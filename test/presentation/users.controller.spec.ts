@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { UsersController } from './users.controller';
+import { UsersController } from '../../src/presentation/users.controller';
 
 describe('UsersController（ルーティング順・型変換 / supertest）', () => {
   let app: INestApplication;

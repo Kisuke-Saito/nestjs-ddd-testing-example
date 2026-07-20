@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { validateShopTels } from './shop-tel-validator';
+import { validateShopTels } from '../../../src/domain/shop/shop-tel-validator';
 
 describe('validateShopTels（電話番号の重複チェック）', () => {
   it('パターン1: 重複なし → 通る', () => {

@@ -1,10 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { FixedClock } from '../shared/clock';
-import { FixedIdGenerator } from '../shared/id-generator';
-import { Order } from './order';
+import { FixedClock } from '../../../src/domain/shared/clock';
+import { FixedIdGenerator } from '../../../src/domain/shared/id-generator';
+import { Order } from '../../../src/domain/order/order';
 
 describe('Order（集約 / 生成時の不変条件）', () => {
-  // ID と時刻を Fixed で注入することで、生成結果を完全に決定的にする。
   const idGen = new FixedIdGenerator('order-1');
   const clock = new FixedClock('2026-01-01T00:00:00.000Z');
 
@@ -33,11 +32,7 @@ describe('Order（集約 / 生成時の不変条件）', () => {
 
   it('明細の数量が不正なら Quantity 側の検証で弾かれる', () => {
     expect(() =>
-      Order.create(
-        { lines: [{ productId: 'p-1', quantity: -1 }] },
-        idGen,
-        clock,
-      ),
+      Order.create({ lines: [{ productId: 'p-1', quantity: -1 }] }, idGen, clock),
     ).toThrow(BadRequestException);
   });
 });
