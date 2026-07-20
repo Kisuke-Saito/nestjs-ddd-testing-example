@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Shop {
+  id        String   @id
+  name      String
+  // 電話番号は「アクティブ（deleted=false）な店舗の間だけ」一意にしたい。
+  // これは Prisma スキーマだけでは表現できない（部分ユニークインデックス）ため、
+  // マイグレーション相当の raw SQL で index を張る。
+  // 統合テスト(int-spec)では db push 後に同じ index を作成して制約を検証する。
+  tel       String
+  deleted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("shops")
+}

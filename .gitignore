@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+
+# build
+/dist
+
+# env (do NOT commit)
+.env
+.env.*
+!.env.example
+
+# prisma generated client
+/node_modules/.prisma
+
+# test / coverage
+/coverage
+
+# logs
+*.log
+npm-debug.log*
+
+# os / editor
+.DS_Store
+.idea
+.vscode
