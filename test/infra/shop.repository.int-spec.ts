@@ -4,15 +4,11 @@ import {
   PostgreSqlContainer,
   StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { FixedClock } from '../domain/shared/clock';
-import { SequentialIdGenerator } from '../domain/shared/id-generator';
-import { Shop } from '../domain/shop/shop';
-import { PrismaShopRepository } from './shop.repository';
+import { FixedClock } from '../../src/domain/shared/clock';
+import { SequentialIdGenerator } from '../../src/domain/shared/id-generator';
+import { Shop } from '../../src/domain/shop/shop';
+import { PrismaShopRepository } from '../../src/infra/shop.repository';
 
-/**
- * Testcontainers で実 PostgreSQL を立てて、リポジトリと「DB の制約」を検証する。
- * Docker が必要。`npm run test:int` で実行する。
- */
 describe('PrismaShopRepository（統合 / Testcontainers 実DB）', () => {
   jest.setTimeout(120_000);
 
@@ -27,7 +23,6 @@ describe('PrismaShopRepository（統合 / Testcontainers 実DB）', () => {
     container = await new PostgreSqlContainer('postgres:16-alpine').start();
     const url = container.getConnectionUri();
 
-    // スキーマ反映（マイグレーション相当）。schema.prisma の Shop を実DBへ。
     execSync('npx prisma db push --skip-generate', {
       env: { ...process.env, DATABASE_URL: url },
       stdio: 'inherit',
@@ -36,8 +31,6 @@ describe('PrismaShopRepository（統合 / Testcontainers 実DB）', () => {
     prisma = new PrismaClient({ datasources: { db: { url } } });
     await prisma.$connect();
 
-    // 「アクティブな店舗の間だけ tel を一意にする」部分ユニークインデックス。
-    // Prisma スキーマでは表現できないので raw SQL で張る（本番は SQL マイグレーションで管理）。
     await prisma.$executeRawUnsafe(
       'CREATE UNIQUE INDEX shops_tel_active_key ON shops (tel) WHERE deleted = false;',
     );
@@ -84,7 +77,6 @@ describe('PrismaShopRepository（統合 / Testcontainers 実DB）', () => {
   });
 
   it('削除済み店舗と同じ tel はアクティブ店舗で再利用できる（部分ユニーク）', async () => {
-    // deleted=true のレコードを直接投入（reconstruct 経由）。
     const deleted = Shop.reconstruct({
       id: 'deleted-1',
       name: 'old',
@@ -94,16 +86,13 @@ describe('PrismaShopRepository（統合 / Testcontainers 実DB）', () => {
     });
     await repo.saveAll([deleted]);
 
-    // 同じ tel でアクティブ店舗を作成 → 制約に引っかからない。
     await expect(
       repo.saveAll([
         Shop.create({ name: 'new', tel: '03-3333-3333' }, idGen, clock),
       ]),
     ).resolves.toBeUndefined();
 
-    const active = (await repo.findAllForTelCheck()).filter(
-      (s) => !s.deleted,
-    );
+    const active = (await repo.findAllForTelCheck()).filter((s) => !s.deleted);
     expect(active).toHaveLength(1);
   });
 });

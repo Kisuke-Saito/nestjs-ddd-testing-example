@@ -1,17 +1,18 @@
 import { BadRequestException } from '@nestjs/common';
-import { FixedClock } from '../domain/shared/clock';
-import { SequentialIdGenerator } from '../domain/shared/id-generator';
+import { FixedClock } from '../../src/domain/shared/clock';
+import { SequentialIdGenerator } from '../../src/domain/shared/id-generator';
 import {
   ExistingShopTel,
   ShopRepository,
-} from '../domain/shop/shop-repository';
-import { RegisterShopUseCase } from './register-shop.usecase';
+} from '../../src/domain/shop/shop-repository';
+import { RegisterShopUseCase } from '../../src/application/register-shop.usecase';
 
-describe('RegisterShopUseCase（ユースケース / リポジトリはモック）', () => {
+describe('RegisterShopUseCase（アプリケーション / リポジトリはモック）', () => {
   const clock = new FixedClock('2026-01-01T00:00:00.000Z');
 
-  // リポジトリは jest.fn() のモックにして「呼ばれ方」と「戻り値」を制御する。
-  const makeRepo = (existing: ExistingShopTel[]): jest.Mocked<ShopRepository> => ({
+  const makeRepo = (
+    existing: ExistingShopTel[],
+  ): jest.Mocked<ShopRepository> => ({
     findAllForTelCheck: jest.fn().mockResolvedValue(existing),
     saveAll: jest.fn().mockResolvedValue(undefined),
   });
@@ -34,9 +35,7 @@ describe('RegisterShopUseCase（ユースケース / リポジトリはモック
     expect(result).toHaveLength(2);
     expect(result[0].id).toBe('shop-1');
     expect(result[1].id).toBe('shop-2');
-    expect(result[0].createdAt).toEqual(
-      new Date('2026-01-01T00:00:00.000Z'),
-    );
+    expect(result[0].createdAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
     expect(repo.saveAll).toHaveBeenCalledTimes(1);
     expect(repo.saveAll).toHaveBeenCalledWith(result);
   });
